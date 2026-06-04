@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>今日学习总结 · 2026-06-04 · Node D 域三连</title>
+<style>
+  :root{
+    --bg:#0f172a; --card:#1e293b; --card2:#273449; --text:#e2e8f0; --muted:#94a3b8;
+    --accent:#38bdf8; --green:#34d399; --red:#f87171; --amber:#fbbf24; --purple:#a78bfa; --border:#334155;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;padding:34px 16px;background:var(--bg);color:var(--text);
+    font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;line-height:1.65;}
+  .wrap{max-width:960px;margin:0 auto;}
+  h1{font-size:27px;margin:0 0 4px;}
+  .sub{color:var(--muted);margin-bottom:20px;}
+  /* progress */
+  .prog{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px 20px;margin-bottom:24px;display:flex;flex-wrap:wrap;gap:18px;align-items:center;}
+  .prog .bar{flex:1;min-width:200px;height:12px;background:var(--card2);border-radius:8px;overflow:hidden;}
+  .prog .fill{height:100%;width:23%;background:linear-gradient(90deg,var(--green),var(--accent));}
+  .pill{font-size:12.5px;padding:3px 11px;border-radius:20px;background:var(--card2);color:var(--accent);font-weight:600;}
+  .pill.done{color:var(--green);}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:22px 24px;margin-bottom:20px;border-left:5px solid var(--accent);}
+  .card.d24{border-left-color:var(--accent);}
+  .card.d27{border-left-color:var(--purple);}
+  .card.d26{border-left-color:var(--green);}
+  .card h2{font-size:20px;margin:0 0 4px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+  .tag{font-size:12px;padding:2px 9px;border-radius:6px;background:var(--card2);color:var(--accent);font-weight:700;}
+  .hard{font-size:12px;padding:2px 10px;border-radius:6px;background:rgba(248,113,113,.16);color:var(--red);font-weight:700;}
+  .lead{color:var(--muted);margin:2px 0 12px;}
+  ul{margin:8px 0;padding-left:20px;} li{margin:5px 0;}
+  code{font-family:"Cascadia Code",Consolas,monospace;background:#0b1220;padding:1px 6px;border-radius:5px;font-size:.9em;}
+  .viz{background:#0b1220;border-radius:10px;padding:14px 16px;margin:12px 0;font-family:"Cascadia Code",Consolas,monospace;font-size:13px;white-space:pre;overflow-x:auto;}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:12px 0;}
+  .mini{background:#0b1220;border-radius:10px;padding:13px 15px;font-family:monospace;font-size:12.5px;}
+  .ok{color:var(--green);} .bad{color:var(--red);} .warn{color:var(--amber);} .acc{color:var(--accent);} .pur{color:var(--purple);}
+  .thread{background:linear-gradient(135deg,rgba(56,189,248,.1),rgba(167,139,250,.1));border:1px solid var(--border);border-radius:14px;padding:20px 24px;margin-bottom:20px;}
+  .thread h2{margin-top:0;font-size:19px;}
+  .flow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px;font-size:13.5px;}
+  .node{background:var(--card2);border-radius:9px;padding:8px 13px;}
+  .arr{color:var(--muted);}
+  .rules{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px 24px;margin-bottom:20px;}
+  .rules h2{margin-top:0;font-size:19px;}
+  .rule{padding:9px 0;border-bottom:1px solid var(--border);}
+  .rule:last-child{border-bottom:none;}
+  .rule b{color:var(--amber);}
+  .files{font-family:monospace;font-size:12.5px;color:var(--muted);}
+  .next{background:rgba(52,211,153,.08);border:1px solid var(--border);border-radius:14px;padding:18px 24px;}
+  .next h2{margin-top:0;font-size:19px;}
+  @media(max-width:640px){.two{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>📚 今日学习总结</h1>
+  <div class="sub">2026-06-04 · Node.js D 域「三连」· path + events + crypto</div>
+
+  <div class="prog">
+    <div><b>Phase 1 进度</b><div class="sub" style="margin:0">整体 ~23%</div></div>
+    <div class="bar"><div class="fill"></div></div>
+    <span class="pill done">A ✅</span><span class="pill done">B ✅</span><span class="pill done">C ✅</span>
+    <span class="pill">D 4/6</span>
+  </div>
+
+  <!-- D.24 -->
+  <div class="card d24">
+    <h2><span class="tag">D.24</span> path · 跨平台路径 <span class="hard">🛡️ 路径穿越攻防</span></h2>
+    <div class="lead">核心:别手写分隔符(Win <code>\</code> / Linux <code>/</code>),交给 path 模块。</div>
+    <ul>
+      <li><b class="acc">join</b> = 纯粘合,跟<b>运行</b>系统走 + 自动 normalize</li>
+      <li><b class="acc">resolve</b> = 绝对路径,<b>从右往左</b>、遇绝对即停、否则垫 CWD;Win 开头 <code>/</code> = 盘符根 → 补 <code>C:</code></li>
+      <li>读"代码旁的文件" → <code>path.join(import.meta.dirname, 'x')</code>(不受 CWD 影响)</li>
+      <li>拆路径:<code>dirname / basename / extname / parse</code></li>
+    </ul>
+    <div class="viz">resolve('home','/var','log','app.log')   扫描 ◄── 从右往左
+ [3] app.log  相对 → 继续 ◄
+ [2] log      相对 → 继续 ◄
+ [1] /var     <span class="ok">绝对!→ 收工 ✋</span>
+ [0] home     <span class="bad">✗ 丢弃</span>
+ 结果 → <span class="ok">C:\var\log\app.log</span></div>
+    <div class="viz">🛡️ 路径穿越:用户传 <span class="bad">../../Windows/...</span> → 顶出 uploads
+ 防御:resolve 成绝对路径 → 检查 <span class="ok">startsWith(UPLOAD_DIR + sep)</span>
+ ❌ 黑名单过滤 ..(绝对路径 0 个 .. 即绕过)
+ ✅ 白名单验证最终落点(只认目的地,不猜手法)</div>
+  </div>
+
+  <!-- D.27 -->
+  <div class="card d27">
+    <h2><span class="tag">D.27</span> events · EventEmitter <span class="hard">💥 'error' 崩进程</span></h2>
+    <div class="lead">核心:观察者 / 发布-订阅模式,价值 = <b>解耦</b>(触发方不关心谁在听)。= 前端 <code>addEventListener</code> / Vue <code>$emit</code>。</div>
+    <ul>
+      <li>API:<code>.on</code> / <code>.emit</code> / <code>.once</code>(听一次自动卸) / <code>.off</code>(须同函数引用)</li>
+      <li>⚠️ 内存泄漏:on 不 off → 堆积 + <code>MaxListeners</code>(10)警告(= Vue 忘 removeEventListener)</li>
+      <li>现代桥:<code>events.once</code> → Promise(可 await 一个事件)</li>
+    </ul>
+    <div class="two">
+      <div class="mini"><span class="ok">🟢 emit 同步</span>
+① log('之前')
+② 监听器A ┐ 夹在
+③ 监听器B ┘ ①④间
+④ log('之后')
+<span class="muted">跑完才返回</span></div>
+      <div class="mini"><span class="warn">🟡 setTimeout 异步</span>
+① log('之前')
+② fn 进队列 ⏳
+③ log('之后') ← 先打印
+④ 本轮后 fn 才跑</div>
+    </div>
+    <div class="viz">💥 'error' 特殊待遇:
+ 普通事件没人听 → 😶 静默无事
+ 'error' 没人听  → <span class="bad">throw + 崩进程(退出码1)</span>
+ → 设计哲学:<span class="warn">响亮地崩 > 偷偷地烂</span>;会出错的 emitter 必挂 .on('error')</div>
+  </div>
+
+  <!-- D.26 -->
+  <div class="card d26">
+    <h2><span class="tag">D.26</span> crypto · 哈希/密码/随机 <span class="hard">🔐 账户接管</span></h2>
+    <div class="lead">核心:密码用<b>哈希(单向,回不去)</b>,不用<b>加密(双向,可还原)</b>。绝不存明文。</div>
+    <div class="two">
+      <div class="mini"><span class="bad">加密(双向)</span>
+hunter2 ⇄ 8f3a.. (有🔑可还原)
+💣 库+🔑泄露 → 全部明文</div>
+      <div class="mini"><span class="ok">哈希(单向)</span>
+hunter2 → ef79.. ↛ 回不去
+💣 库泄露 → 只拿到 hash</div>
+    </div>
+    <ul>
+      <li>偷懒哈希也破:plain SHA-256 = 确定性(<b>彩虹表</b>)+ 快(<b>暴力破解</b>)</li>
+      <li>✅ 正解 = <b class="acc">salt</b>(随机盐,破彩虹表)+ <b class="acc">慢哈希</b> scrypt/bcrypt/argon2(故意慢,破暴力)</li>
+      <li>登录 = 用同盐<b>重算比对</b>,从不解密;慢哈希用<b>异步版</b>(否则冻结事件循环,回扣 D.23)</li>
+      <li>安全随机:<code>randomBytes / randomUUID / randomInt</code>;<span class="bad">token/salt 绝不用 Math.random</span>(可预测 → 账户接管)</li>
+    </ul>
+  </div>
+
+  <!-- security thread -->
+  <div class="thread">
+    <h2>🧵 贯穿今天的一条线:后端安全思维</h2>
+    <div class="lead" style="margin-bottom:6px">三个主题看似无关,其实都在讲同一句话 —— <b>「接收的数据永远不可信」(A.1 信任模型)</b>。</div>
+    <div class="flow">
+      <span class="node">用户传的<b>路径</b> → 路径穿越</span><span class="arr">·</span>
+      <span class="node">用户的<b>密码</b> → 哈希+盐</span><span class="arr">·</span>
+      <span class="node">给用户的<b>token</b> → 不可预测</span>
+    </div>
+    <div class="lead" style="margin-top:12px;margin-bottom:0">你从"密码用加密存"的前端直觉,走到了能讲清 salt、慢哈希、账户接管攻击链 —— 这就是<b>前端 → 后端的思维跃迁</b>。</div>
+  </div>
+
+  <!-- golden rules -->
+  <div class="rules">
+    <h2>⚡ 今日铁律(背下来)</h2>
+    <div class="rule">🗺️ <b>path</b>:永远别硬编码分隔符;读代码旁文件用 <code>import.meta.dirname</code>;校验路径用<b>白名单(验最终落点)</b>不用黑名单。</div>
+    <div class="rule">📡 <b>events</b>:<code>emit</code> 是同步的,监听器别干同步重活;会出错的 emitter <b>必挂 <code>.on('error')</code></b>,否则崩全进程;on 要配 off。</div>
+    <div class="rule">🔐 <b>crypto</b>:密码<b>哈希不加密</b> + <b>salt + 慢哈希</b>;<code>token/salt</code> 用 <code>crypto</code> 不用 <code>Math.random</code>;慢哈希走<b>异步</b>。</div>
+  </div>
+
+  <!-- files -->
+  <div class="rules">
+    <h2>📁 今日动手文件 <span class="sub" style="font-size:13px">(exercises/D-builtins/)</span></h2>
+    <div class="files">
+      path-decompose.mjs · path-traversal.mjs · emitter-basic.mjs · emitter-error.mjs ·
+      emitter-lifecycle.mjs · emitter-promise.mjs · crypto-password.mjs · crypto-random.mjs
+    </div>
+  </div>
+
+  <!-- next -->
+  <div class="next">
+    <h2>🚀 下一步</h2>
+    <div>① <b>D.25 os</b> + <b>D.28 util</b>(两个小菜,收尾 D 域)<br>
+    ② 🎯 进 <b>F:用原生 http 亲手起一个最小服务器</b>(第一个 <code>/projects/mini-server/</code>)—— Phase 1 实战高潮,<code>server.on('request')</code> 正好复用今天的 EventEmitter!</div>
+  </div>
+
+  <div class="sub" style="text-align:center;margin-top:18px">🟢 安全/正确 · 🟡 异步/注意 · 🔴 危险/崩溃 &nbsp;|&nbsp; 干得漂亮,休息一下 👏</div>
+</div>
+</body>
+</html>

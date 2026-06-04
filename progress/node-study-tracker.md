@@ -3,9 +3,9 @@
 > **THIS IS THE SINGLE SOURCE OF TRUTH** for the student's learning progress.
 > Updated after every session. See `/sessions/YYYY-MM-DD/session-notes.md` for daily detail.
 
-**Last Updated**: 2026-06-03
+**Last Updated**: 2026-06-04
 **Current Phase**: Phase 1 — Solid Node.js Foundation
-**Sessions Completed**: 5（05-26 完成 A 域；05-29 完成 B.9/B.10/B.12/B.13；06-01 完成 B.11/B.14/B.15，**B 域全清**；06-02 完成 C.16/C.17/C.18 核心，**C 域开篇**；06-03 补完 C.18 忘 await + 完成 C.19/C.20/C.21/C.22，**🎉 C 域全清 = Phase 1 异步大关通过**）
+**Sessions Completed**: 6（05-26 完成 A 域；05-29 完成 B.9/B.10/B.12/B.13；06-01 完成 B.11/B.14/B.15，**B 域全清**；06-02 完成 C.16/C.17/C.18 核心；06-03 补完 C.18 忘 await + C.19/C.20/C.21/C.22 **🎉 C 域全清** + D.23 fs；06-04 完成 **D.24 path** + **D.27 events** + **D.26 crypto**（⭐哈希vs加密/salt+慢哈希scrypt/安全随机），D 域 4/6）
 
 ---
 
@@ -13,12 +13,12 @@
 
 | 指标 | 状态 |
 |---|---|
-| **整体进度** | ~20% （A 8/8 + B 7/7 + C 7/7 ✅ = Phase 1 异步关通过 / 113 主题点） |
+| **整体进度** | ~23% （A 8/8 + B 7/7 + C 7/7 + D 4/6 / 113 主题点） |
 | **Node 版本** | ⚠️ 06-02 发现默认 active 停在 **v16.18.1**（学生有项目依赖、**保留**），已 `nvm use 22.15.1` 切回；开终端先 `node -v` 确认 |
 | **Hands-on 习惯** | ✅ 学生主动跑代码验证，能从输出反推规则 |
 | **主动 verify 习惯** | ✅ 极强（已 1 次主动让 tutor 查规范，1 次实验揭露 tutor 教学错误） |
 | **学习方式** | 🔵 **碎片化、有空就学、时间不固定**（2026-06-03 起取消"每天 2h"固定节奏，不再记录学习时长）；按系统路线走，扎实基础优先 |
-| **⭐ 教学偏好** | **一次只问一个问题**（学生明确要求，2026-05-26） |
+| **⭐ 教学偏好** | ①**一次只问一个问题**（2026-05-26）②**多用 HTML 可视化讲解**复杂/反直觉概念（2026-06-04 学生反馈：纯文字枯燥、阅读低效；有方向/流程/结构的点用图示或交互页更清晰，存 `/visuals/`） |
 
 ---
 
@@ -31,7 +31,7 @@
 | **A** | Node.js Runtime Basics | 8/8 | ✅ **Complete** |
 | **B** | Modules System | 7/7 | ✅ **Complete** |
 | **C** | Asynchronous Programming | 7/7 | ✅ **Complete**（C.16-22 全清，含 AbortController） |
-| **D** | Core Built-in Modules | 1/6 | 🔄 **进行中**（D.23 fs ✅；剩 D.24-28） |
+| **D** | Core Built-in Modules | 4/6 | 🔄 **进行中**（D.23 fs ✅ / D.24 path ✅ / D.26 crypto ✅ / D.27 events ✅；剩 D.25/D.28） |
 | **F** | HTTP and Networking | 0/6 | ⏳ Not Started |
 | **H** | Error Handling & Debugging | 0/5 | ⏳ Not Started |
 
@@ -396,6 +396,52 @@
 - **文件**：`exercises/D-builtins/` —— `sync-blocks-all.mjs` / `read-encoding.mjs` / `write-vs-append.mjs` / `dirs-and-stat.mjs` / `toctou-pattern.mjs`
 - **来源**：[Node.js fs](https://nodejs.org/api/fs.html) / [fs/promises](https://nodejs.org/api/fs.html#promises-api)
 
+#### D.24 — `path` 跨平台路径 ✅
+- **日期**：2026-06-04
+- **置信度**：High（唯一 miss：resolve 扫描方向初判反，实测当场纠正后焊死）
+- **掌握要点**：
+  - ⭐ **为什么有 path**：分隔符跨平台 —— **Win `\` / Linux `/`**。硬编码 `'a'+'\\'+'b'` 在 Linux 上 `\` 是合法文件名字符 → 整串当一个名字找 → `ENOENT`。前端桥：前端 URL/import 永远 `/`,但 OS 文件系统不同。
+  - **`path.join`** = 纯粘合,用 **`path.sep`(跟运行系统走,不是写代码的系统)** 拼 + 自动 normalize(清重复/多余斜杠)。`path.win32`/`path.posix` 强制某平台规则(演示/跨平台生成用)。
+  - **`path.resolve`** = 解析成**绝对路径**。⭐⭐ **从右往左**扫描,每段往前贴,**一旦凑成绝对路径就收工**(左边的不看);贴到头还相对 → 拿 **`process.cwd()`** 垫底。实测 `('/first','/second','third')→C:\second\third`(/first 被丢)。
+  - ⭐ **Windows 专属坑**：`resolve('/a','b')→C:\a\b` —— 开头的 `/` 在 Win 不是"文件系统根"而是"**当前盘符根**",Node 自动补 `C:`。同行 Linux 上是 `/a/b`(无盘符)。Win 开发 / Linux 部署最易栽。
+  - **锚定脚本**(呼应 A.5)：读"和代码放一起"的文件,永远 `path.join(import.meta.dirname, 'x')`(ESM,Node 20.11+;CJS 用 `__dirname`)—— 不受 CWD 影响 + 跨平台。`'./x'` 的 `./` 是相对 **CWD**(运行命令处),换目录运行就崩。
+  - **拆路径**：`dirname`/`basename`/`basename(p,ext)`/`extname`/`parse`(→`{root,dir,base,name,ext}`)。**extname 三边界**：`'a.tar.gz'→'.gz'`(只认最后一个点)/ `'.gitignore'→''`(开头点不算)/ `'Makefile'→''`(无点)。上传校验须 `extname().toLowerCase()`(大小写不可信)。
+  - ⭐⭐ **Path Traversal(目录穿越)攻防**(后端安全必修)：用户传 `../../...` 或**绝对路径**,`join`/`resolve` 忠实处理 → 逃出上传目录够到任意文件。**`join`/`resolve` 没 bug,bug 是"把用户输入当可信路径片段"**(呼应 A.1 信任模型)。防御 = **resolve 成绝对路径 + `startsWith(base + path.sep)` 关门检查**(`+sep` 防 `uploads-evil` 前缀绕过);等价写法 `path.relative` 结果以 `..` 开头/绝对 = 在外面。越界 = 操作型错误(C.21)→ 返 4xx 不崩。配套 `basename(用户输入)` 削目录;扩展名校验 ≠ 真校验(要看 magic bytes)。
+  - ⭐ **通用安全原则**(实测焊死)：**黑名单(列举已知坏,如 `includes('..')`)永远列不全 —— 绝对路径攻击 0 个 `..` 即绕过;白名单/验证最终结果(resolve 后是否落在允许范围)才靠谱,只认目的地不猜手法**。
+  - **其余成员**：`path.sep` / `path.delimiter`(PATH 分隔符 Win`;`/Linux`:`)/ `path.isAbsolute` / `path.normalize` / `path.relative`。
+- **文件**：`exercises/D-builtins/` —— `path-join.mjs` / `join-vs-resolve.mjs` / `path-decompose.mjs` / `path-traversal.mjs`
+- **来源**：[Node.js path](https://nodejs.org/api/path.html) / [path.resolve](https://nodejs.org/api/path.html#pathresolvepaths)
+
+#### D.27 — `events`（EventEmitter）✅
+- **日期**：2026-06-04
+- **置信度**：High（前端 addEventListener / Vue $emit 直接迁移，几乎降维；4 个理解检查全对）
+- **掌握要点**：
+  - **EventEmitter = Node 版观察者 / 发布-订阅模式**，核心价值 = **解耦**(触发方不知道、不关心谁在听、有几个听)。前端桥：`addEventListener`、Vue `$emit`、Vue2 事件总线就是这个。
+  - **API ↔ 前端对应**：`.on(名,fn)`=addEventListener / `.emit(名,...args)`=$emit(数据原样传给每个监听器) / `.once`=听一次自动卸 / `.off(名,fn)`=removeListener / `.listenerCount(名)`。同事件多监听器**按注册顺序**执行。
+  - ⭐⭐ **`emit` 是同步的**(实测 `emitter-basic.mjs`)：`emit` 当场、同步、按序把所有监听器跑完才返回(`2.emit之后` 排在监听器后面)，**不碰队列**(对比 `setTimeout` 丢 timers 队列)。内部就是个同步 for 循环。→ 监听器里别干同步重活,否则冻结事件循环卡所有用户(呼应 D.23/事件循环)。监听器内部可写异步代码,但"调用监听器"这步同步。来源：[nodejs.org/api/events](https://nodejs.org/api/events.html)。
+  - ⭐⭐ **`'error'` 事件特殊待遇**(实测 `emitter-error.mjs` 崩+退出码1)：普通事件没监听器=静默无事;唯独 **`'error'` 没监听器 → Node 直接 throw + 栈 + 进程退出**。设计哲学=**静默失败是后端噩梦,响亮地崩 > 偷偷地烂**(呼应 C.21);是"强制函数"逼你处理错误。**铁律:streams/sockets/http 这些会 emit 'error' 的 emitter 必挂 `.on('error')`,否则一个意外崩全进程**。来源：[error events](https://nodejs.org/api/events.html#error-events)。
+  - ⚠️ **内存泄漏 + MaxListeners**(实测 `emitter-lifecycle.mjs`)：`on` 永久挂着直到 `off`;不停加不卸 → 泄漏(闭包攥着引用不放 GC + 还一直被触发,= 前端"幽灵组件"bug)。Node 安全网:单事件 >10 监听器 → `MaxListenersExceededWarning`(**警告非报错,但是坏味道信号**),正当需要用 `setMaxListeners(n)`。`off` ⚠️ **必须传同一函数引用**(新匿名箭头对不上,卸不掉);要卸就留具名引用,一次性用 `once`。**纪律 = 前端 mounted 加监听 / beforeUnmount removeEventListener**(学生秒答出)。
+  - **现代桥接 async**(实测 `emitter-promise.mjs`)：`once(emitter,名)` 返回 **Promise**(可 `await` 一个事件,resolve 值=emit 参数数组),支持 `{signal}`(呼应 C.22);`events.on(emitter,名)` 返回**异步迭代器**(`for await...of`)。
+  - 🌱 **NestJS 铺垫**：`@nestjs/event-emitter` + `@OnEvent('x')` = 同一套解耦机制(下单模块 emit,发邮件/加积分模块各自 listen,互不 import)。
+- **文件**：`exercises/D-builtins/` —— `emitter-basic.mjs` / `emitter-error.mjs` / `emitter-lifecycle.mjs` / `emitter-promise.mjs`
+- **来源**：[Node.js events](https://nodejs.org/api/events.html) / [error events](https://nodejs.org/api/events.html#error-events) / [events.once](https://nodejs.org/api/events.html#eventsonceemitter-name-options)
+
+#### D.26 — `crypto`（哈希 / 密码 / 随机）✅
+- **日期**：2026-06-04
+- **置信度**：High（开场"用加密存密码"经典误区当场纠正为哈希；后续推理全对）
+- **掌握要点**：
+  - ⭐⭐ **哈希(单向、不可逆) vs 加密(双向、可逆)**：密码存储用**哈希**,不用加密。误区:学生初答"加密+解密工具"(常见错)→ 纠正:加密可逆,**库+钥匙一起泄露 → 全部明文还原**;哈希不可逆,泄露只拿到一堆 hash。**关键认知:存密码根本不需要"解密"——登录是"重算 hash 比对",不是解出原文。"回不去"是核心安全特性,理想下连公司自己都不该知道用户密码**。彩蛋:网站"忘记密码"发回**原密码** = 它能还原 = 危险信号。**绝不存明文**。
+  - **偷懒哈希照样被破**(实测 `crypto-password.mjs`)：plain `SHA-256(密码)` 两宗罪 —— ①**确定性**(同密码→同 hash)→ **彩虹表**(预存 常见密码→hash 表)秒查;②**快**(SHA-256 算 10 万次仅 ~359ms)→ 暴力破解友好。
+  - ⭐ **正确做法 = salt + 慢哈希**(两个武器各破一种攻击)：
+    - **salt(盐)**:每个用户一段**随机数据**(`randomBytes`),拌进密码再哈希 → 同密码也得不同 hash(实测 userA/userB 都 `hunter2` 但存值完全不同)→ **破彩虹表**。盐不用保密,和 hash 一起存(`盐:hash`)。
+    - **慢哈希**:`scrypt`(Node 内置)/`bcrypt`/`argon2`(npm,argon2 公认最优),**故意又慢又吃内存**(scrypt 一次 ~75ms vs SHA-256 ~3.6μs,慢约 2 万倍)→ 正常登录无感,暴力破解致命 → **破暴力破解**。
+  - **登录校验**:用**同一个盐**重算 hash,和库里比对 → 相等放行。**全程从不解密**。
+  - ⚠️ **生产红线**：①慢哈希必须用**异步** `scrypt`(回调/promisify),`scryptSync` 会**冻结事件循环**(呼应 D.23;实测连上场景:100 并发登录 ×75ms 串行 ≈ 7.5s 全服务器装死,含非登录流量 + 健康探针超时被重启)②比对用 `crypto.timingSafeEqual`(恒定时间,防时序攻击)。
+  - **安全随机**(实测 `crypto-random.mjs`)：`Math.random()` = 伪随机 PRNG,**可预测**(观察几个输出可反推内部状态、预测后续)→ **安全场景禁用**。`crypto` 给密码学安全随机:`randomBytes(n)`(盐/token,hex 或 base64url)、`randomUUID()`(ID/请求ID,Node 14.17+)、`randomInt(min,max)`(验证码,无取模偏差)。**铁律:token/salt/密钥/验证码/会话ID 一律 crypto,绝不用 Math.random**。活案例:重置 token 用 Math.random → 攻击者反推序列 → 预测受害者 token → **账户接管**(无需知道原密码)。
+  - 🌱 **NestJS 铺垫**：`AuthService` 用 `bcrypt.hash/compare` 或 `argon2`,底层就是 salt + 慢哈希(bcrypt 把盐编进输出串)。= Phase 4 Q 域认证地基。
+- **文件**：`exercises/D-builtins/` —— `crypto-password.mjs`（SHA-256 vs salt+scrypt + 登录校验）/ `crypto-random.mjs`（randomBytes/UUID/Int vs Math.random）
+- **来源**：[Node.js crypto](https://nodejs.org/api/crypto.html) / [crypto.scrypt](https://nodejs.org/api/crypto.html#cryptoscryptpassword-salt-keylen-options-callback) / [crypto.randomBytes](https://nodejs.org/api/crypto.html#cryptorandombytessize-callback)
+
 ---
 
 ## ⚠️ Knowledge Gaps
@@ -417,9 +463,11 @@
 
 - **CJS 自动补后缀名单反直觉**：学生原以为补 `.cjs/.mjs`，实为 `.js/.json/.node`。已实验纠正，偶尔回顾即可。
 - **把 CJS 解析规则套到 ESM**：06-01 第 5 题暴露（以为 ESM 也补后缀）。已实验打脸纠正——这是 CJS→ESM 头号坑，NestJS/TS 项目会再遇。
+- **`path.resolve` 扫描方向**：06-04 初判"左→右找第一个绝对段"，实测 `('/first','/second','third')→C:\second\third` 纠正为**右→左、遇绝对即停**。纠正后预测题一次答对，已焊死，偶尔回顾即可。
 
 ### Recently Resolved（已解决）
 
+- ✅ **"用加密存密码"误区**（D.26）：06-04 学生初答"加密+解密工具"存密码 → 当场纠正为**哈希(单向)**,讲透"加密可逆=泄露即还原""存密码不需解密""回不去是特性"。学生随即自己推出"加密泄露更严重",并答对后续 salt/慢哈希/Math.random 隐患全部检查。**已焊死**。
 - ✅ **退出码（exit code）概念**（A.6 遗留模糊）：06-03 C.21 时学生主动说忘了 → 回炉重讲。澄清"运行中进程无退出码""脚本 vs 常驻服务"两类，小测答对，**已焊死**。
 - ✅ **"unhandled rejection 无影响"误区**：06-03 学生原以为进程正常退出，`unhandled-rejection.mjs` 实测崩溃（退出码 1）纠正。
 - ✅ **"忘写 await" 陷阱**（06-02 遗留）：06-03 热身补完，三大危害（NaN/越权/静默吞错）+ truthy 原理实测，学生全部答对。
@@ -504,6 +552,16 @@
 | `write-vs-append.mjs` | D.23 | writeFile 覆盖 vs appendFile 追加 |
 | `dirs-and-stat.mjs` | D.23 | mkdir recursive / readdir withFileTypes / stat / rm 树 |
 | `toctou-pattern.mjs` | D.23 | TOCTOU 反模式 → 直接 readFile + catch ENOENT 兜底 |
+| `path-join.mjs` | D.24 | join 跨平台拼路径 + path.sep + win32/posix + 硬编码翻车 |
+| `join-vs-resolve.mjs` | D.24 | join(纯粘合) vs resolve(绝对路径,右→左) + import.meta.dirname 锚定 |
+| `path-decompose.mjs` | D.24 | dirname/basename/extname/parse + extname 三边界 + 上传校验+缩略图名 |
+| `path-traversal.mjs` | D.24 | ⭐ 路径穿越攻击逃逸 + safe()(resolve+startsWith) / path.relative 两种防御 |
+| `emitter-basic.mjs` | D.27 | on/emit + 多监听器按序 + ⭐ emit 同步(夹在 emit 前后之间) |
+| `emitter-error.mjs` | D.27 | ⭐ 'error' 无监听器 → throw 崩进程(退出码1) vs 有监听器优雅处理 |
+| `emitter-lifecycle.mjs` | D.27 | once 自动卸 / off 须同引用 / 匿名箭头卸不掉 / MaxListeners 泄漏警告 |
+| `emitter-promise.mjs` | D.27 | events.once → Promise,await 一个事件(连回 C 域 async) |
+| `crypto-password.mjs` | D.26 | ❌plain SHA-256(确定性+快) vs ✅salt+scrypt(同密码不同hash/故意慢) + 登录校验 |
+| `crypto-random.mjs` | D.26 | randomBytes/randomUUID/randomInt(安全) vs Math.random(可预测,禁用) |
 
 **配置文件（项目根）：**
 - `C:\project\NODE\.gitignore` —— 包含 `.env` 等敏感文件忽略规则
@@ -545,14 +603,15 @@
 - [x] **C.21 异步错误处理** ✅ 06-03（含退出码回炉）
 - [x] **C.22 `AbortController` 取消** ✅ 06-03 —— 🎉 **C 域全清 = Phase 1 异步大关通过**
 
-### 下次会话目标（继续 D 域 —— D.24 起）
+### 下次会话目标（D 域收尾 —— D.25 / D.28，然后进 F）
 
-- [x] **D.23 `fs`** ✅ 06-03（同步阻塞全场 + 读写目录stat + TOCTOU 陷阱）
-- [ ] ⚠️ 开场可回测：①"Sync 冻结整个事件循环卡所有用户" ②"TOCTOU：别先检查再用，直接做+接 ENOENT"
-- [ ] **D.24 `path`**（跨平台路径，Windows 反斜杠痛点，呼应 A.5 `import.meta.dirname`）⭐ 下次首选
-- [ ] D.27 `events`（EventEmitter —— 呼应 C.22 signal 也是 EventTarget；NestJS 事件机制铺垫）⭐ 重点
-- [ ] D.25 `os` / D.26 `crypto`（哈希/随机，密码加盐铺垫）/ D.28 `util`（部分已学 promisify/parseArgs）
-- [ ] 💡 D 域后即进 **F（原生 http 起一个最小服务）** —— Phase 1 实战高潮 + 第一个 `/projects/mini-server/`
+- [x] **D.23 `fs`** ✅ 06-03
+- [x] **D.24 `path`** ✅ 06-04
+- [x] **D.27 `events`（EventEmitter）** ✅ 06-04
+- [x] **D.26 `crypto`** ✅ 06-04（⭐哈希vs加密/salt+慢哈希scrypt/安全随机/账户接管案例/NestJS 铺垫）
+- [ ] ⚠️ 开场可回测：①"密码用哈希不用加密,'回不去'是特性;salt 破彩虹表 + 慢哈希破暴力破解" ②"慢哈希用异步版,否则冻结事件循环(D.23)" ③"token/salt 用 crypto 不用 Math.random"
+- [ ] **D.25 `os`** + **D.28 `util`**（两个都较轻,可一次性收尾 D 域;util 补 inspect/types,os 补 cpus/platform/tmpdir 等）⭐ 下次首选
+- [ ] 💡 **D 域收尾后即进 F（原生 http 起最小服务）** —— Phase 1 实战高潮 + 第一个 `/projects/mini-server/`（`server.on('request')` 正好复用 D.27 EventEmitter）
 
 ### ⚠️ 待办杂项
 
@@ -575,6 +634,7 @@
   - **强 verify 习惯**（要求 tutor 引用规范、跑代码验证）
   - 接受被纠正、能在实验中自我修正
   - 喜欢 hands-on
+  - **偏好可视化学习**（2026-06-04 提出）：纯文字易疲劳、阅读低效；复杂/有方向/有流程的概念配 HTML 图示或可交互页（存 `/visuals/`）更清晰高效
 - **学习方式**：碎片化、有空就学，时间不固定（不再按固定时长安排）
 - **环境**：Windows + bash & PowerShell 都用 + Node 22.15.1
 
@@ -634,6 +694,31 @@
 - ✅ "协作式取消"这个易误解点用"没接信号线 abort 无效"提问命中，学生一次答对。
 - ✅ 三个 demo 层层递进（用现成 signal → 自己接线 → 超时捷径），密度合适，没像 C.21 那样塞太满。
 - 观察：C 域整体学生几乎全程顺畅（前端 Promise/fetch 底子），唯二反直觉点（all 不取消、协作式取消）都靠实验秒通。**前端转后端，异步这关他过得比预期轻松**。
+
+### 06-04 自检（D.24 path）
+
+- ✅ **固定开场动作生效**：先 `node -v`(v22.15.1 确认非 v16)+ 把今早已存在的两个 path 文件先实跑再讲,没有凭注释断言。
+- ✅ **resolve 方向 miss 处理得当**：学生初答"左→右",没有直接否定,而是**用他自己看到的输出**(`/first` 被丢)反问"如果从左找第一个,该从 /first 开始,但结果是 /second?" + 跑 `node -e` 三连坐实右→左。让学生从证据自我修正,比直接纠正强。
+- ⭐ **路径穿越是本次最佳教学点**：把刚学的 join/resolve 立刻接到真实安全场景,且用"绝对路径 0 个 `..` 绕过 includes 黑名单"的实验,把"白名单 > 黑名单"这条通用原则钉死。安全意识 + 即学即用,双收益。手法值得在 F(http)/NestJS 复用。
+- ✅ Windows 盘符坑(`/a`→`C:\a`)提前埋伏笔(讲 resolve 时说"等下给你看 C: 哪来的"),最后在穿越实验里兑现,前后呼应。
+- 观察：path 是纯工具模块、无 async 深水区,学生前端路径直觉让本节几乎降维,6 检查点 5 次一答对。节奏可保持。
+- ⚠️ 提醒下次:D 域已过半,D.27 events 会引出 EventEmitter(NestJS 事件铺垫),密度回升,留意单节信息量。
+
+### 06-04 自检（续：D.27 events，同场继续）
+
+- ✅ **前端桥用到极致**：开场一句"这个你用了 6 年只是没人告诉你后端名字"(addEventListener / Vue $emit / removeEventListener),全程学生几乎零阻力,4 个理解检查全对。这种"你早会、只是没系统化"的迁移最高效。
+- ✅ **每个反直觉点都用实验钉死**：emit 同步(夹在 emit 前后之间)、'error' 无监听器崩进程(退出码1)、匿名箭头 off 不掉(count 仍=1)、MaxListeners 警告——全部 Write+实跑,未凭记忆断言。
+- ✅ **概念回扣密集**:emit 同步→D.23 Sync 冻结;'error' 崩→C.21 静默 vs 响亮失败;Promise 桥→C.17/C.22;泄漏→Vue beforeUnmount。学生每个回扣都接得住,说明前面地基扎实。
+- ⚠️ **一天信息量很大**(D.24 全 + D.27 全,各含一个安全/崩溃重点)。学生扛住了(前端底子+实验驱动),但下次注意:若再连上 D.26 crypto,留意是否该拆到两次。
+- 观察:学生答题越来越简洁准确(如"和EventEmitter一样"一句点破),理解到位,可适当加快。
+
+### 06-04 自检（续：D.26 crypto + 可视化反馈）
+
+- ⭐ **"用加密存密码"误区是黄金教学点**：学生开场答"加密+解密工具"(几乎人人都会犯的经典错),没有直接说"错",而是顺着他"保护密码"的对的直觉,用"库+钥匙一起泄露"和"登录根本不需要解密"两步把他引到哈希。纠正后他自己推出"加密泄露更严重",衔接极顺。**这种"你方向对、方法要换"的纠正方式,比直接否定有效得多**。
+- ✅ **每个抽象点都落到攻击场景**：彩虹表、暴力破解、账户接管(Math.random 反推 token)——把"为什么"讲成"不这样会被怎么打",学生安全体感强,记得牢。
+- ✅ **概念回扣 D.23 闭环漂亮**：scryptSync 冻结事件循环那题,学生答"用户排队",tutor 顺势放大到"整服务器装死+健康探针超时被重启",把 D.23 + D.26 焊在一起。
+- 🎨 **学生主动提"多用可视化"**：已记入教学偏好 + 学生快照。本次做了第一个交互 HTML(`/visuals/`)+ 澄清"对话界面渲染 Markdown 不渲染 live HTML",确立"默认对话内文本/Unicode 图,需交互才出 HTML 文件"的两档策略。**以后事件循环/HTTP 生命周期/NestJS 管道等强流程概念默认配图**。
+- ⚠️⚠️ **单场密度已达上限**：一天 D.24 + D.27 + D.26 三个完整主题,各含安全/崩溃重点。学生全程扛住且答题质量高,但这是上限,**别再加**;下次 D.25+D.28(轻)收尾即可,然后进 F 实战换节奏。
 
 ### 给我自己的提醒（下次执行）
 

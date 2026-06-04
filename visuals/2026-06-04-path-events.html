@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Node D 域可视化复习 · 2026-06-04</title>
+<style>
+  :root{
+    --bg:#0f172a; --card:#1e293b; --card2:#273449; --text:#e2e8f0; --muted:#94a3b8;
+    --accent:#38bdf8; --green:#34d399; --red:#f87171; --amber:#fbbf24; --border:#334155;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;padding:34px 16px;background:var(--bg);color:var(--text);
+    font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;line-height:1.65;}
+  .wrap{max-width:920px;margin:0 auto;}
+  h1{font-size:26px;margin:0 0 4px;}
+  .sub{color:var(--muted);margin-bottom:26px;}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:22px 24px;margin-bottom:22px;}
+  .card h2{font-size:19px;margin:0 0 6px;display:flex;align-items:center;gap:9px;}
+  .tag{font-size:12px;padding:2px 9px;border-radius:6px;background:var(--card2);color:var(--accent);font-weight:700;}
+  code{font-family:"Cascadia Code",Consolas,monospace;background:#0b1220;padding:1px 6px;border-radius:5px;font-size:.92em;}
+  .kbd{font-family:monospace;background:var(--card2);padding:1px 7px;border-radius:5px;}
+  .seg-row{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 8px;align-items:center;}
+  .rtl{color:var(--amber);font-weight:700;font-family:monospace;margin-left:4px;}
+  .seg{padding:11px 15px;border-radius:10px;background:var(--card2);border:2px solid var(--border);
+    font-family:monospace;font-size:15px;transition:all .3s;position:relative;}
+  .seg.current{border-color:var(--accent);box-shadow:0 0 0 3px rgba(56,189,248,.25);transform:translateY(-4px);}
+  .seg.visited{border-color:var(--accent);opacity:.9;}
+  .seg.absolute{border-color:var(--green);background:rgba(52,211,153,.16);color:var(--green);}
+  .seg.dropped{opacity:.32;text-decoration:line-through;}
+  .seg .badge{position:absolute;top:-11px;right:-7px;font-size:10px;background:var(--green);
+    color:#04201a;border-radius:5px;padding:1px 6px;font-weight:800;white-space:nowrap;}
+  .btn{background:var(--accent);color:#062534;border:none;padding:9px 17px;border-radius:9px;
+    font-weight:700;cursor:pointer;font-size:14px;margin-right:8px;}
+  .btn.ghost{background:transparent;color:var(--muted);border:1px solid var(--border);}
+  .log{background:#0b1220;border-radius:10px;padding:14px 16px;margin-top:14px;
+    font-family:monospace;font-size:13.5px;min-height:44px;}
+  .log div{margin:4px 0;}
+  .result{margin-top:13px;font-family:monospace;font-size:15px;}
+  .result b{color:var(--green);}
+  .tl{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+  .tl .col{background:var(--card2);border-radius:10px;padding:16px;}
+  .tl .col h3{margin:0 0 12px;font-size:15px;}
+  .step{padding:8px 12px;border-radius:8px;margin:7px 0;font-family:monospace;font-size:13px;border-left:3px solid var(--border);}
+  .step.sync{border-left-color:var(--green);background:rgba(52,211,153,.09);}
+  .step.async{border-left-color:var(--amber);background:rgba(251,191,36,.09);}
+  .step.queue{border-style:dashed;border-left-color:var(--amber);opacity:.9;}
+  .err-row{display:flex;gap:16px;flex-wrap:wrap;margin-top:6px;}
+  .err-box{flex:1;min-width:220px;background:var(--card2);border-radius:10px;padding:16px;border:1px solid var(--border);text-align:center;}
+  .err-box .big{font-size:38px;margin:8px 0;}
+  .ok{color:var(--green);} .bad{color:var(--red);}
+  .fs{background:#0b1220;border-radius:10px;padding:18px;font-family:monospace;font-size:14px;}
+  .dir{border:2px dashed var(--accent);border-radius:10px;padding:12px 14px;margin:10px 0;}
+  .arrow{color:var(--red);font-weight:800;}
+  .note{color:var(--muted);font-size:13.5px;margin-top:12px;}
+  .legend{text-align:center;color:var(--muted);font-size:13px;margin-top:6px;}
+  @media(max-width:640px){.tl{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🗺️ Node.js D 域 · 可视化复习</h1>
+  <div class="sub">2026-06-04 · D.24 <code>path</code> + D.27 <code>events</code> 的关键反直觉点</div>
+
+  <!-- Card 1: resolve (interactive) -->
+  <div class="card">
+    <h2><span class="tag">D.24</span> path.resolve 从「右」往「左」扫描</h2>
+    <div style="color:var(--muted);font-family:monospace">path.resolve('home', '/var', 'log', 'app.log')</div>
+    <div class="seg-row" id="segs"></div>
+    <div style="margin:10px 0 4px">
+      <button class="btn" onclick="step()">▶ 单步解析</button>
+      <button class="btn ghost" onclick="reset()">↺ 重置</button>
+      <span class="rtl">扫描方向:← 从右往左</span>
+    </div>
+    <div class="log" id="log"></div>
+    <div class="result" id="result"></div>
+    <div class="note">规则:从最右段往左,每段往前拼;<b>一旦凑成绝对路径(以 <code>/</code> 开头)就收工</b>,左边的不看;到头还没绝对就垫 <code>CWD</code>。Windows 上开头 <code>/</code> = 当前盘符根 → 自动补 <code>C:</code>。</div>
+  </div>
+
+  <!-- Card 2: emit sync vs async -->
+  <div class="card">
+    <h2><span class="tag">D.27</span> emit「同步」 vs setTimeout「异步」</h2>
+    <div class="tl">
+      <div class="col">
+        <h3 class="ok">🟢 emitter.emit('x') — 同步</h3>
+        <div class="step sync">① log('emit 之前')</div>
+        <div class="step sync">② emit → 监听器A 立刻跑</div>
+        <div class="step sync">③ emit → 监听器B 立刻跑</div>
+        <div class="step sync">④ log('emit 之后')</div>
+        <div class="note">监听器夹在「之前 / 之后」中间 → 同步、按序、跑完才返回。内部就是个 <code>for</code> 循环,不碰队列。</div>
+      </div>
+      <div class="col">
+        <h3 style="color:var(--amber)">🟡 setTimeout(fn,0) — 异步</h3>
+        <div class="step async">① log('之前')</div>
+        <div class="step queue">② fn 丢进 timers 队列 ⏳</div>
+        <div class="step async">③ log('之后') ← 先打印!</div>
+        <div class="step queue">④ 本轮结束后,队列里的 fn 才跑</div>
+        <div class="note">fn 被推迟到下一轮事件循环 → 「之后」反而先打印。</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Card 3: error event -->
+  <div class="card">
+    <h2><span class="tag">D.27</span> 'error' 事件的「特殊待遇」</h2>
+    <div class="err-row">
+      <div class="err-box">
+        <div>普通事件 <code>'whatever'</code> 没人听</div>
+        <div class="big">😶</div>
+        <div class="ok">静默 · 啥也不发生 · 程序继续</div>
+      </div>
+      <div class="err-box">
+        <div><code>'error'</code> 事件没人听</div>
+        <div class="big bad">💥</div>
+        <div class="bad">throw + 栈追踪 + 进程退出(码 1)</div>
+      </div>
+    </div>
+    <div class="note">设计哲学:<b>静默失败是后端噩梦,响亮地崩 &gt; 偷偷地烂</b>。铁律:会 emit <code>'error'</code> 的 emitter(stream / socket / http)必挂 <span class="kbd">.on('error', …)</span>,否则一个意外崩全进程。</div>
+  </div>
+
+  <!-- Card 4: path traversal -->
+  <div class="card">
+    <h2><span class="tag">D.24</span> 路径穿越攻击 vs「关门检查」</h2>
+    <div class="fs">
+      <div>🔒 UPLOAD_DIR = <span class="ok">C:\project\NODE\uploads\</span></div>
+      <div class="dir">📄 avatar.png &nbsp;&nbsp; <span class="ok">✅ 老实待在里面 → 放行</span></div>
+      <div>😈 用户传 <span class="bad">../../Windows/System32/...</span></div>
+      <div><span class="arrow">⬆ .. ⬆ ..</span> 一路顶出 uploads → <span class="bad">C:\project\Windows\… &nbsp;💥 够到系统文件</span></div>
+    </div>
+    <div class="note">防御:<b>resolve 成绝对路径 → 检查 <span class="kbd">target.startsWith(UPLOAD_DIR + sep)</span></b>。<br>
+      ❌ 黑名单过滤 <code>..</code>:绝对路径攻击 0 个 <code>..</code> 就绕过。<br>
+      ✅ 白名单验证最终落点:只认「目的地在不在 uploads 里」,不猜攻击者手法。</div>
+  </div>
+
+  <div class="legend">🟢 安全 / 同步 &nbsp;·&nbsp; 🟡 异步 / 延迟 &nbsp;·&nbsp; 🔴 危险 / 崩溃</div>
+</div>
+
+<script>
+  const SEGMENTS = ['home', '/var', 'log', 'app.log'];
+  const isAbs = s => s.startsWith('/');
+  const toWin = p => p.replace(/\//g, '\\');
+  let pos, acc, done, classes;
+  const segsEl = document.getElementById('segs');
+  const logEl  = document.getElementById('log');
+  const resEl  = document.getElementById('result');
+
+  function paint(){
+    segsEl.innerHTML = SEGMENTS.map((s, i) => {
+      const c = classes[i];
+      const badge = c === 'absolute' ? '<span class="badge">绝对·停!</span>' : '';
+      return `<div class="seg ${c}">${s}${badge}</div>`;
+    }).join('');
+  }
+  function reset(){
+    pos = SEGMENTS.length - 1; acc = ''; done = false;
+    classes = SEGMENTS.map(() => '');
+    paint();
+    logEl.innerHTML = '<div style="color:#94a3b8">点「单步解析」开始 —— 从最右边那段往左走 →</div>';
+    resEl.innerHTML = '';
+  }
+  function finish(final){ done = true; paint(); resEl.innerHTML = `✅ 最终结果(Windows 自动补盘符):<b>${final}</b>`; }
+  function step(){
+    if(done) return;
+    classes = classes.map(c => c === 'current' ? 'visited' : c);
+    if(pos < 0){
+      logEl.innerHTML += '<div>走完所有段都没绝对 → 垫 <b style="color:#34d399">CWD = C:\\project\\NODE</b></div>';
+      return finish('C:\\project\\NODE\\' + toWin(acc));
+    }
+    const seg = SEGMENTS[pos];
+    acc = acc ? seg + '/' + acc : seg;
+    if(isAbs(seg)){
+      classes[pos] = 'absolute';
+      for(let k = 0; k < pos; k++) classes[k] = 'dropped';
+      const dropped = SEGMENTS.slice(0, pos).join(', ') || '(无)';
+      logEl.innerHTML += `<div>👉 第 ${pos} 段 <b>${seg}</b> 是 <b style="color:#34d399">绝对段</b> → 拼出 <code>${acc}</code> 已绝对,<b>收工!</b> 左边 [<code>${dropped}</code>] 全丢弃</div>`;
+      paint();
+      return finish('C:' + toWin(acc));
+    }
+    classes[pos] = 'current';
+    logEl.innerHTML += `<div>第 ${pos} 段 <b>${seg}</b> 相对 → 往左继续(目前拼出 <code>${acc}</code>)</div>`;
+    paint();
+    pos--;
+  }
+  reset();
+</script>
+</body>
+</html>
